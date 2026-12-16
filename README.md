@@ -2,6 +2,8 @@
 
 以 Bottles 和 Wine 在 Linux 桌面執行 LINE for Windows 的安裝與設定筆記。
 
+過去在 Linux 桌面上常透過 Chrome 擴充功能使用 LINE，但官方已於 [Chrome 版 LINE 結束服務公告](https://help.line.me/line/smartphone/sp?contentId=200001456) 說明終止該服務；由於 LINE 未提供原生的 Linux 桌面版，因此改以 Bottles 與 Wine 執行 Windows 版 LINE 作為替代方案。
+
 > 此方法仰賴 Bottles、Wine 與 LINE 安裝程式的相容性，LINE 或相關元件更新後可能需要調整。本文不是 LINE 官方支援的安裝方式。
 
 ## 需求

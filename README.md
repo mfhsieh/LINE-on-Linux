@@ -109,14 +109,18 @@ StartupNotify=true
 
 ## 設定黑白 Emoji 字型（選用）
 
-1. 下載 [Noto Emoji](https://fonts.google.com/noto/specimen/Noto+Emoji) 字型，將 `NotoEmoji-Bold.ttf`（建議使用字重 `Bold` 的字型檔）放入 LINE Bottle 的 `$BOTTLE_DIR/drive_c/windows/Fonts` 目錄。（`$BOTTLE_DIR` 定義詳下列腳本）
-2. 確認該目錄沒有 `seguiemj.ttf`。
-3. 停止 Bottle，建立登錄檔並匯入：
+1. 定義 `$BOTTLE_DIR`，並先停止 LINE Bottle：
 
 ```bash
 BOTTLE_DIR="$HOME/.var/app/com.usebottles.bottles/data/bottles/bottles/LINE"
 flatpak run --command=bottles-cli com.usebottles.bottles stop -b LINE
+```
 
+2. 下載 [Noto Emoji](https://fonts.google.com/noto/specimen/Noto+Emoji) 字型，將 `NotoEmoji-Bold.ttf`（建議使用字重 `Bold` 的字型檔）放入 `$BOTTLE_DIR/drive_c/windows/Fonts` 目錄，並確認該目錄沒有 `seguiemj.ttf`。
+
+3. 建立登錄檔並匯入後再次停止 Bottle：
+
+```bash
 cat > "$BOTTLE_DIR/drive_c/link_emoji.reg" <<'EOF'
 Windows Registry Editor Version 5.00
 
@@ -127,6 +131,7 @@ EOF
 flatpak run --command=bottles-cli com.usebottles.bottles \
   run -b LINE -e "C:\\windows\\regedit.exe" --args "/s C:\\link_emoji.reg"
 rm -f "$BOTTLE_DIR/drive_c/link_emoji.reg"
+
 flatpak run --command=bottles-cli com.usebottles.bottles stop -b LINE
 ```
 

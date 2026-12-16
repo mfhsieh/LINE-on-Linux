@@ -30,9 +30,12 @@ if [ ! -f "$SIGN_DIR/code.pfx" ] || [ ! -f "$SIGN_DIR/code.crt" ]; then
         -subj "/C=US/ST=Washington/L=Redmond/O=Microsoft Corporation/CN=Microsoft Windows" \
         -addext "extendedKeyUsage=codeSigning" \
         -addext "basicConstraints=critical,CA:TRUE"
+
     # 將憑證與私鑰打包為 PKCS。
     openssl pkcs12 -export -out "$SIGN_DIR/code.pfx" -inkey "$SIGN_DIR/code.key" -in "$SIGN_DIR/code.crt" -passout "pass:$PFX_PASSWORD"
-    # 限制憑證與私鑰相關檔案僅供目前使用者讀寫。
+
+    # 打包完成後移除未加密私鑰，並限制憑證與 PKCS 檔案僅供目前使用者讀寫。
+    rm -f "$SIGN_DIR/code.key"
     chmod 600 "$SIGN_DIR"/*
 
     # 實測好像不需要將自簽憑證匯入根憑證？
@@ -61,6 +64,7 @@ TARGET_DLLS=(
     "bcrypt.dll"
 )
 
+found_count=0
 has_error=0
 
 # 3. 分別檢查 32 位元與 64 位元系統目錄中的白名單 DLL。
@@ -71,39 +75,47 @@ for dir in "$BOTTLE_DIR/drive_c/windows/syswow64" "$BOTTLE_DIR/drive_c/windows/s
         # 以不區分大小寫方式，在該目錄第一層尋找符合名稱的第一個檔案。
         dll=$(find "$dir" -maxdepth 1 -iname "$name" -print -quit)
         if [ -n "$dll" ]; then
+            found_count=$((found_count + 1))
 
-            # 若無法以指定憑證驗證，則簽署至暫存檔，成功後再覆蓋原檔。
-            if ! osslsigncode verify -CAfile "$SIGN_DIR/code.crt" "$dll" >/dev/null 2>&1; then
-
-                tmp_dir=$(mktemp -d)
-                tmp_file="$tmp_dir/$(basename "$dll")"
-
-                # 使用 PKCS 憑證簽署 DLL；成功時覆蓋原檔並輸出成功訊息。
-                if sign_err=$(osslsigncode sign -pkcs12 "$SIGN_DIR/code.pfx" -pass "$PFX_PASSWORD" -n "$(basename "$dll")" \
-                    -in "$dll" -out "$tmp_file" 2>&1 >/dev/null); then
-                    mv -f "$tmp_file" "$dll"
-                    rmdir "$tmp_dir"
-                    echo "Signed: $dll"
-                else
-                    # 簽署失敗時清除暫存目錄，保留原檔並輸出錯誤訊息至 stderr。
-                    rm -rf "$tmp_dir"
-                    echo "Failed (kept original): $dll" >&2
-                    [ -n "$sign_err" ] && echo "$sign_err" >&2
-
-                    # 若為 PKCS#12 密碼錯誤或憑證損毀，直接中斷以免重複失敗。
-                    if ! openssl pkcs12 -in "$SIGN_DIR/code.pfx" -noout -passin "pass:$PFX_PASSWORD" >/dev/null 2>&1; then
-                        echo "Cannot open $SIGN_DIR/code.pfx (wrong PFX_PASSWORD?)" >&2
-                        exit 1
-                    fi
-                    has_error=1
-                fi
-
-            else
-                # 驗證成功則略過簽署，避免重複處理。
+            # 若已通過本自簽憑證驗證則略過；若有其他憑證簽章則保留原檔不覆蓋。
+            if verify_out=$(osslsigncode verify -CAfile "$SIGN_DIR/code.crt" "$dll" 2>&1); then
                 echo "Already signed: $dll"
+                continue
+            fi
+            if ! grep -q "No signature found" <<<"$verify_out"; then
+                echo "Skipped (already signed by another certificate): $dll" >&2
+                continue
+            fi
+
+            tmp_dir=$(mktemp -d)
+            tmp_file="$tmp_dir/$(basename "$dll")"
+
+            # 使用 PKCS 憑證簽署 DLL；成功時覆蓋原檔並輸出成功訊息。
+            if sign_err=$(osslsigncode sign -pkcs12 "$SIGN_DIR/code.pfx" -pass "$PFX_PASSWORD" -n "$(basename "$dll")" \
+                -in "$dll" -out "$tmp_file" 2>&1 >/dev/null); then
+                mv -f "$tmp_file" "$dll"
+                rmdir "$tmp_dir"
+                echo "Signed: $dll"
+            else
+                # 簽署失敗時清除暫存目錄，保留原檔並輸出錯誤訊息至 stderr。
+                rm -rf "$tmp_dir"
+                echo "Failed (kept original): $dll" >&2
+                [ -n "$sign_err" ] && echo "$sign_err" >&2
+
+                # 若為 PKCS#12 密碼錯誤或憑證損毀，直接中斷以免重複失敗。
+                if ! openssl pkcs12 -in "$SIGN_DIR/code.pfx" -noout -passin "pass:$PFX_PASSWORD" >/dev/null 2>&1; then
+                    echo "Cannot open $SIGN_DIR/code.pfx (wrong PFX_PASSWORD?)" >&2
+                    exit 1
+                fi
+                has_error=1
             fi
         fi
     done
 done
+
+if [ "$found_count" -eq 0 ]; then
+    echo "No target DLLs found under: $BOTTLE_DIR" >&2
+    exit 1
+fi
 
 exit "$has_error"

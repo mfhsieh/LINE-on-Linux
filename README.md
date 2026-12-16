@@ -14,6 +14,8 @@
 
 ## 安裝 Bottles
 
+以下以 Debian / Ubuntu（`apt`）與 Flatpak 版 Bottles 為例：
+
 ```bash
 sudo apt update
 sudo apt install flatpak openssl osslsigncode -y
@@ -42,14 +44,14 @@ flatpak install flathub com.usebottles.bottles -y
 
 腳本憑證主體使用 `Microsoft Corporation` 名稱，但它不是 Microsoft 發行或背書的憑證；簽章只用於此 Wine/Bottles 相容性情境。執行前請先確認腳本內容及目標檔案；它會修改 LINE Bottle 內的 DLL。憑證私鑰應妥善保管，切勿用於其他檔案或散布。
 
-腳本預設使用密碼 `1234` 產生 PKCS#12 ；可在執行前以 `PFX_PASSWORD` 環境變數覆寫（或直接在腳本中設定密碼）。此密碼僅用來保護本機 PKCS#12 檔案，不是安全的預設密碼，建議自行設定。
+腳本預設使用密碼 `1234` 產生 PKCS#12 ；可在執行前以 `PFX_PASSWORD` 環境變數覆寫（或直接在腳本中設定密碼，但**切勿將含密碼的副本 commit 回公開儲存庫**）。本機防護主要仰賴憑證目錄與檔案權限（`700` / `600`），建議仍自行設定密碼。
 
 ```bash
 chmod u+x ~/bin/bottle_fix-line-sig.sh  # 建議把腳本放到 `$HOME/bin`；首次執行前，設定為可執行模式。
 PFX_PASSWORD='自行設定的密碼' ~/bin/bottle_fix-line-sig.sh  # 也可直接在腳本中設定密碼
 ```
 
-LINE 更新後若新增或替換 DLL，可能需要檢查腳本中的 `TARGET_DLLS` 白名單。簽章修復不代表 LINE 官方支援在 Linux 執行。
+手動執行簽章修復前（特別是更新後），建議先停止 LINE Bottle。若白名單中的 DLL 原本就帶有其他憑證簽章（例如原廠 Microsoft 簽章），腳本會自動略過而不覆蓋。LINE 更新後若新增或替換 DLL，可能需要檢查腳本中的 `TARGET_DLLS` 白名單。簽章修復不代表 LINE 官方支援在 Linux 執行。
 
 ## 下載及安裝 LINE
 
@@ -128,4 +130,4 @@ rm -f "$BOTTLE_DIR/drive_c/link_emoji.reg"
 flatpak run --command=bottles-cli com.usebottles.bottles stop -b LINE
 ```
 
-> [註] 彩色 Emoji 受 Wine 的 `dwrite.dll` 相容性影響，故以黑白 Emoji 可辨識為目標。
+> [註] 彩色 Emoji 受 Wine 的 `dwrite.dll` 相容性影響，故以黑白 Emoji 可辨識為目標。另外，若 Linux 本機系統已安裝 `Segoe UI Emoji` 字型，Wine 可能會略過 `Fonts\Replacements` 對應設定。

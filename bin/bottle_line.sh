@@ -1,9 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 FIX_SIG_SCRIPT="$SCRIPT_DIR/bottle_fix-line-sig.sh"
-BOTTLES_CLI=(/usr/bin/flatpak run --command=bottles-cli com.usebottles.bottles)
+BOTTLES_CLI=(flatpak run --command=bottles-cli com.usebottles.bottles)
 
 stop_bottle() {
     "${BOTTLES_CLI[@]}" stop -b LINE

@@ -46,7 +46,7 @@ flatpak install flathub com.usebottles.bottles -y
 
 ```bash
 chmod u+x ~/bin/bottle_fix-line-sig.sh  # 建議把腳本放到 `$HOME/bin`；首次執行前，設定為可執行模式。
-PFX_PASSWORD='請換成自行設定的密碼' ~/bin/bottle_fix-line-sig.sh  # 也可直接在腳本中設定密碼
+PFX_PASSWORD='自行設定的密碼' ~/bin/bottle_fix-line-sig.sh  # 也可直接在腳本中設定密碼
 ```
 
 LINE 更新後若新增或替換 DLL，可能需要檢查腳本中的 `TARGET_DLLS` 白名單。簽章修復不代表 LINE 官方支援在 Linux 執行。
@@ -76,7 +76,7 @@ flatpak run --command=bottles-cli com.usebottles.bottles stop -b LINE
 
 ```bash
 chmod u+x ~/bin/bottle_line.sh ~/bin/bottle_fix-line-sig.sh  # 建議把腳本放到 `$HOME/bin`；首次執行前，設定為可執行模式。
-PFX_PASSWORD='請換成自行設定的密碼' ~/bin/bottle_line.sh  # 也可直接在 `bottle_fix-line-sig.sh` 腳本中設定密碼
+PFX_PASSWORD='自行設定的密碼' ~/bin/bottle_line.sh  # 也可直接在 `bottle_fix-line-sig.sh` 腳本中設定密碼
 ```
 
 停止 Bottle 或查看使用方式：
@@ -94,7 +94,8 @@ PFX_PASSWORD='請換成自行設定的密碼' ~/bin/bottle_line.sh  # 也可直�
 [Desktop Entry]
 Name=LINE
 Comment=LINE｜始終陪伴在你身旁
-Exec=env "PFX_PASSWORD=你的密碼" /home/USERNAME/bin/bottle_line.sh
+# 也可直接在 `bottle_fix-line-sig.sh` 腳本中設定密碼
+Exec=env "PFX_PASSWORD=自行設定的密碼" /home/USERNAME/bin/bottle_line.sh
 Icon=LINE
 Type=Application
 Terminal=false

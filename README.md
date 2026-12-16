@@ -42,7 +42,7 @@ flatpak install flathub com.usebottles.bottles -y
 
 腳本憑證主體使用 `Microsoft Corporation` 名稱，但它不是 Microsoft 發行或背書的憑證；簽章只用於此 Wine/Bottles 相容性情境。執行前請先確認腳本內容及目標檔案；它會修改 LINE Bottle 內的 DLL。憑證私鑰應妥善保管，切勿用於其他檔案或散布。
 
-腳本預設使用密碼 `1234` 產生 PKCS#12 ；可在執行前以 `PFX_PASSWORD` 環境變數覆寫。此密碼僅用來保護本機 PKCS#12 檔案，不是安全的預設密碼，建議自行設定。
+腳本預設使用密碼 `1234` 產生 PKCS#12 ；可在執行前以 `PFX_PASSWORD` 環境變數覆寫（或直接在腳本中設定密碼）。此密碼僅用來保護本機 PKCS#12 檔案，不是安全的預設密碼，建議自行設定。
 
 ```bash
 chmod u+x ~/bin/bottle_fix-line-sig.sh  # 建議把腳本放到 `$HOME/bin`；首次執行前，設定為可執行模式。
@@ -55,12 +55,12 @@ LINE 更新後若新增或替換 DLL，可能需要檢查腳本中的 `TARGET_DL
 
 1. 從 [LINE 官方 Windows 安裝程式](https://desktop.line-scdn.net/win/new/LineInst.exe) 下載 `LineInst.exe`。
 2. 在 LINE Bottle 中執行安裝程式。
-3. 安裝程式第一個畫面的中文可能無法正常顯示；可勾選左下角方框，再按右下角按鈕繼續。
-4. 若安裝因相依套件或 DLL 簽章錯誤而失敗，確認已安裝 `vcredist2022`，再依前述步驟修復簽章並重試。
+3. 安裝程式第一個畫面的中文可能無法正常顯示。可勾選左下角方框，再按右下角按鈕繼續；跳出新對話框，按「是」後，即開始安裝。
+4. 若安裝因相依套件或 DLL 簽章錯誤而失敗，確認已安裝 `vcredist2022` 後，再依前述步驟修復簽章並重試。
 
 ## 啟動與停止
 
-啟動 LINE Bottle (LineLauncher 為安裝 LINE 後，Bottles 自動登錄的程式名稱)：
+啟動 LINE Bottle（`LineLauncher` 為安裝 LINE 後，Bottles 自動登錄的程式名稱）：
 
 ```bash
 flatpak run --command=bottles-cli com.usebottles.bottles run -b LINE -p LineLauncher
@@ -72,7 +72,7 @@ flatpak run --command=bottles-cli com.usebottles.bottles run -b LINE -p LineLaun
 flatpak run --command=bottles-cli com.usebottles.bottles stop -b LINE
 ```
 
-也可使用本專案的 [啟動腳本](bin/bottle_line.sh) 來啟動 LINE，並在啟動前執行簽章修復腳本：
+也可使用本專案的 [啟動腳本](bin/bottle_line.sh) 來啟動 LINE，會在每次啟動前，重新執行 [簽章修復腳本](bin/bottle_fix-line-sig.sh)：
 
 ```bash
 chmod u+x ~/bin/bottle_line.sh ~/bin/bottle_fix-line-sig.sh  # 建議把腳本放到 `$HOME/bin`；首次執行前，設定為可執行模式。
@@ -107,7 +107,7 @@ StartupNotify=true
 
 ## 設定黑白 Emoji 字型（選用）
 
-1. 下載 [Noto Emoji](https://fonts.google.com/noto/specimen/Noto+Emoji) 字型，將 `NotoEmoji-Bold.ttf` 放入 LINE Bottle 的 `$BOTTLE_DIR/drive_c/windows/Fonts` 目錄。（`$BOTTLE_DIR` 定義詳下列腳本）
+1. 下載 [Noto Emoji](https://fonts.google.com/noto/specimen/Noto+Emoji) 字型，將 `NotoEmoji-Bold.ttf`（建議使用字重 `Bold` 的字型檔）放入 LINE Bottle 的 `$BOTTLE_DIR/drive_c/windows/Fonts` 目錄。（`$BOTTLE_DIR` 定義詳下列腳本）
 2. 確認該目錄沒有 `seguiemj.ttf`。
 3. 停止 Bottle，建立登錄檔並匯入：
 

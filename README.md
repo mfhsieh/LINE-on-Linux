@@ -109,7 +109,7 @@ StartupNotify=true
 
 ## 設定黑白 Emoji 字型（選用）
 
-1. 定義 `$BOTTLE_DIR`，並先停止 LINE Bottle：
+1. 定義 `$BOTTLE_DIR`（所以下列步驟要在同一終端機內執行），並先停止 LINE Bottle：
 
 ```bash
 BOTTLE_DIR="$HOME/.var/app/com.usebottles.bottles/data/bottles/bottles/LINE"

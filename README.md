@@ -136,3 +136,7 @@ flatpak run --command=bottles-cli com.usebottles.bottles stop -b LINE
 ```
 
 > [註] 彩色 Emoji 受 Wine 的 `dwrite.dll` 相容性影響，故以黑白 Emoji 可辨識為目標。另外，若 Linux 本機系統已安裝 `Segoe UI Emoji` 字型，Wine 可能會略過 `Fonts\Replacements` 對應設定。
+
+## 測試
+
+若要修改 `bin/` 內的腳本，可執行 [tests/run-tests.sh](tests/run-tests.sh)（使用暫存目錄與 stub 模擬，不影響本機 Bottle）與 `shellcheck bin/*.sh tests/*.sh` 驗證；GitHub Actions 亦會在 push / PR 時自動執行這兩項檢查。

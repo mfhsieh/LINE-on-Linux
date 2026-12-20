@@ -34,15 +34,25 @@ case "$cmd" in
         fi
         ;;
     sign)
-        in=""; out=""
+        in=""; out=""; pkcs12=""; pass=""
         while [ $# -gt 0 ]; do
             case "$1" in
                 -in) in="$2"; shift 2 ;;
                 -out) out="$2"; shift 2 ;;
-                -pkcs12|-pass|-n) shift 2 ;;
+                -pkcs12) pkcs12="$2"; shift 2 ;;
+                -pass) pass="$2"; shift 2 ;;
+                -n) shift 2 ;;
                 *) shift ;;
             esac
         done
+        if [ -n "$pkcs12" ] && ! openssl pkcs12 -in "$pkcs12" -noout -passin "pass:$pass" >/dev/null 2>&1; then
+            echo "Failed to parse PKCS#12 file" >&2
+            exit 1
+        fi
+        if [ "${STUB_SIGN_FAIL:-0}" = "1" ]; then
+            echo "Simulated sign error" >&2
+            exit 1
+        fi
         cp "$in" "$out" && printf 'SIGNED_BY_SELF\n' >>"$out"
         ;;
     *) echo "unknown stub command: $cmd" >&2; exit 1 ;;
@@ -111,7 +121,24 @@ printf 'MZ fake\n' >"$SYS32/GDIPLUS.DLL"
 "$FIX" >"$WORK/out" 2>&1; rc=$?
 check "uppercase DLL name signed" contains "$SYS32/GDIPLUS.DLL" "SIGNED_BY_SELF"
 
-# 6. bottle_line.sh argument handling (flatpak is stubbed).
+# 6. Wrong PFX_PASSWORD & sign failure branches keep original DLL and exit 1.
+printf 'MZ fake\n' >"$SYS32/winhttp.dll"
+winhttp_before="$(sha256sum "$SYS32/winhttp.dll")"
+PFX_PASSWORD=wrong "$FIX" >"$WORK/out" 2>&1; rc=$?
+check "wrong PFX_PASSWORD exits 1" [ "$rc" -eq 1 ]
+check "wrong PFX_PASSWORD reports error" contains "$WORK/out" "wrong PFX_PASSWORD?"
+check "wrong PFX_PASSWORD keeps DLL unchanged" [ "$(sha256sum "$SYS32/winhttp.dll")" = "$winhttp_before" ]
+
+STUB_SIGN_FAIL=1 "$FIX" >"$WORK/out" 2>&1; rc=$?
+check "sign failure exits 1" [ "$rc" -eq 1 ]
+check "sign failure prints stderr" contains "$WORK/out" "Simulated sign error"
+check "sign failure keeps DLL unchanged" [ "$(sha256sum "$SYS32/winhttp.dll")" = "$winhttp_before" ]
+
+# Sign winhttp.dll cleanly before testing bottle_line.sh.
+"$FIX" >"$WORK/out" 2>&1; rc=$?
+check "cleanup sign exits 0" [ "$rc" -eq 0 ]
+
+# 7. bottle_line.sh argument handling & symlink resolution (flatpak is stubbed).
 "$LAUNCH" --help >"$WORK/out" 2>&1; rc=$?
 check "--help exits 0" [ "$rc" -eq 0 ]
 check "--help prints usage" contains "$WORK/out" "--stop"
@@ -127,6 +154,13 @@ check "--stop calls bottles-cli stop" contains "$FLATPAK_LOG" "stop -b LINE"
 "$LAUNCH" >"$WORK/out" 2>&1; rc=$?
 check "default run exits 0" [ "$rc" -eq 0 ]
 check "default run launches LineLauncher" contains "$FLATPAK_LOG" "run -b LINE -p LineLauncher"
+
+mkdir -p "$WORK/link-bin"
+ln -s "$LAUNCH" "$WORK/link-bin/bottle_line.sh"
+: >"$FLATPAK_LOG"
+"$WORK/link-bin/bottle_line.sh" >"$WORK/out" 2>&1; rc=$?
+check "symlinked launch exits 0" [ "$rc" -eq 0 ]
+check "symlinked launch launches LineLauncher" contains "$FLATPAK_LOG" "run -b LINE -p LineLauncher"
 
 echo
 echo "$pass passed, $fail failed"
